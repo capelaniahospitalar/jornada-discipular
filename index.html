@@ -451,7 +451,7 @@ html,body{font-family:var(--ff-body);background:var(--bg);color:var(--text);min-
           <span style="font-size:17.5px;color:var(--text3);white-space:nowrap">+55</span>
           <input id="user-wa-input" type="tel" placeholder="DDD + número (somente dígitos)"
             style="flex:1;min-width:0;border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:.6rem .75rem;font-size:17.5px;font-family:var(--ff-body);background:var(--bg);color:var(--text);outline:none;box-sizing:border-box"
-            oninput="ST.userWa=this.value.replace(/\D/g,'');debouncedSave()"
+            oninput="this.value=this.value.replace(/\D/g,'').slice(0,11);ST.userWa=this.value;debouncedSave()"
             onfocus="this.style.borderColor='var(--blue-mid)'"
             onblur="this.style.borderColor='var(--border)'">
         </div>
@@ -4288,9 +4288,15 @@ function selectWelcomeTutor(idx) {
   save(ST);
 }
 
+// WhatsApp brasileiro: DDD (sem zero) + celular (9 + 8 dígitos) ou fixo (2–5 + 7 dígitos); recusa dígitos todos iguais
+function waValido(n) {
+  if (!/^[1-9]{2}(9\d{8}|[2-5]\d{7})$/.test(n || '')) return false;
+  return !/^(\d)\1+$/.test(n.slice(2));
+}
+
 function startJourney() {
   if (!ST.userName || !ST.userName.trim()) { showModal({ title: 'Digite seu nome', message: 'Informe seu nome antes de iniciar a jornada.', actions: [{ label: 'OK', onclick: 'closeModal()', primary: true }] }); return; }
-  if (!ST.userWa || ST.userWa.length < 10) { showModal({ title: 'WhatsApp inválido', message: 'Informe um número de WhatsApp válido (com DDD) antes de iniciar a jornada.', actions: [{ label: 'OK', onclick: 'closeModal()', primary: true }] }); return; }
+  if (!waValido(ST.userWa)) { showModal({ title: 'WhatsApp inválido', message: 'Confira o número: DDD + número, somente dígitos. Celular tem 11 dígitos (ex.: 21 9XXXX-XXXX); fixo tem 10.', actions: [{ label: 'OK', onclick: 'closeModal()', primary: true }] }); return; }
   if (ST.tutor === undefined) { showModal({ title: 'Escolha um tutor', message: 'Selecione um tutor antes de iniciar a jornada.', actions: [{ label: 'OK', onclick: 'closeModal()', primary: true }] }); return; }
   ST.welcomeDone = true;
   save(ST);
