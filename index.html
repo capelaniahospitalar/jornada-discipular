@@ -2363,6 +2363,9 @@ function renderTutorMenu(tutor) {
       <button onclick="loadTutorList('all')" style="display:flex;align-items:center;gap:10px;width:100%;background:var(--navy);border:none;border-radius:var(--radius-sm);padding:.85rem 1rem;font-size:17.5px;color:#fff;cursor:pointer;font-family:var(--ff-body);text-align:left">
         <span style="font-size:25px">🏛️</span>Visão institucional (todos)
       </button>
+      <button onclick="renderTutorEstudos()" style="display:flex;align-items:center;gap:10px;width:100%;background:var(--card);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:.85rem 1rem;font-size:17.5px;color:var(--text);cursor:pointer;font-family:var(--ff-body);margin-top:.6rem;text-align:left">
+        <span style="font-size:25px">📖</span>Estudos bíblicos (todos)
+      </button>
     </div>
     <div style="margin-top:.5rem">
       <button onclick="inviteFriend()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:#25D366;border:none;border-radius:var(--radius-sm);padding:.85rem 1rem;font-size:17px;font-weight:500;color:#fff;cursor:pointer;font-family:var(--ff-body)">
@@ -2389,6 +2392,52 @@ function tutorLogout() {
 
 function getCurrentTutorObj() {
   return TUTORS.find(t => t.name === ST.tutorPanelAuth);
+}
+
+// Leitura dos estudos pelos capelães — só mostra o texto, não altera o progresso
+function renderTutorEstudos() {
+  document.getElementById('tutorpanel-body').innerHTML = `
+    <div class="content-card">
+      <div class="phase-tag tag-content">Estudos bíblicos</div>
+      <p class="body-text">Toque em um estudo para ler o mesmo texto que o discípulo lê.</p>
+    </div>
+    <div style="background:var(--card);border:0.5px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;margin-top:.75rem">
+      ${STUDIES.map((s, i) => `
+        <div class="prev-item" onclick="renderTutorEstudo(${i})">
+          <div class="prev-num">${i + 1}</div>
+          <div class="prev-info"><div class="prev-title">${s.title}</div></div>
+          <div class="prev-arrow">›</div>
+        </div>`).join('')}
+    </div>
+    <button onclick="renderTutorMenu(getCurrentTutorObj());resetScroll()" style="margin-top:.75rem;width:100%;background:var(--card);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:.75rem;font-size:16px;color:var(--text2);cursor:pointer;font-family:var(--ff-body)">← Voltar</button>`;
+  resetScroll();
+}
+
+// discipuloIdx: quando aberto pela ficha de um discípulo, "Voltar" retorna a ela
+function renderTutorEstudo(idx, discipuloIdx) {
+  const s = STUDIES[idx];
+  const voltar = discipuloIdx === undefined ? 'renderTutorEstudos()' : `renderDiscipuloDetalhe(${discipuloIdx});resetScroll()`;
+  const fases = s.phases.map(ph => {
+    // Cada fase no seu próprio elemento: uma tag não fechada no texto não afeta as seguintes
+    const card = document.createElement('div');
+    card.className = 'content-card';
+    card.style.marginTop = '.75rem';
+    card.innerHTML = `<div class="phase-tag ${PHASE_TAG_CSS[ph.type] || 'tag-content'}">${PHASE_TAGS[ph.type] || ''}</div>
+      ${typeof ph.html === 'function' ? ph.html() : ph.html}`;
+    card.insertAdjacentHTML('beforeend', (ph.choices || []).map((c, i) => `
+      <p class="body-text" style="margin-top:.8rem"><strong>Opção ${i + 1}:</strong> ${c}</p>
+      <div class="feedback fb-ok">${ph.feedback[i]}</div>`).join(''));
+    return card.outerHTML;
+  }).join('');
+
+  document.getElementById('tutorpanel-body').innerHTML = `
+    <div class="content-card">
+      <div class="phase-tag tag-content">Estudo ${idx + 1} de ${STUDIES.length}</div>
+      <div style="font-size:22px;font-weight:800;color:var(--text);margin-top:.25rem">${s.title}</div>
+    </div>
+    ${fases}
+    <button onclick="${voltar}" style="margin-top:.75rem;width:100%;background:var(--card);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:.75rem;font-size:16px;color:var(--text2);cursor:pointer;font-family:var(--ff-body)">← Voltar</button>`;
+  resetScroll();
 }
 
 // Código de acesso dos capelães — conferido pela planilha, guardado neste aparelho
@@ -2709,6 +2758,12 @@ function renderDiscipuloDetalhe(idx) {
         <div style="height:100%;width:${pct}%;background:${pct>=100?'#27AE60':pct>=50?'#2E86C1':'#D4A017'};border-radius:4px"></div>
       </div>
     </div>
+
+    ${STUDIES[estudos] ? `
+    <div class="panel-section">
+      <div class="panel-title">📍 Estudo atual</div>
+      <button onclick="renderTutorEstudo(${estudos}, ${idx})" style="width:100%;background:var(--navy);border:none;border-radius:var(--radius-sm);padding:.85rem 1rem;font-size:17px;color:#fff;cursor:pointer;font-family:var(--ff-body);text-align:left">📖 Ler o estudo ${estudos + 1}: ${STUDIES[estudos].title}</button>
+    </div>` : ''}
 
     <div class="panel-section">
       <div class="panel-title">🏛️ Crescimento Cristão</div>
