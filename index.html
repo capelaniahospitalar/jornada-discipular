@@ -2391,7 +2391,36 @@ function getCurrentTutorObj() {
   return TUTORS.find(t => t.name === ST.tutorPanelAuth);
 }
 
+// Código de acesso dos capelães — conferido pela planilha, guardado neste aparelho
+function renderTutorCodigo(tutorName, errorMsg) {
+  const body = document.getElementById('tutorpanel-body');
+  body.innerHTML = `
+    <div class="content-card">
+      <div class="phase-tag tag-content">Código de acesso</div>
+      <p class="body-text">Para proteger os dados dos discípulos, informe o código de acesso dos capelães. Você só precisa digitar uma vez neste aparelho.</p>
+    </div>
+    <div class="panel-section">
+      <input id="tp-codigo-input" type="password" autocomplete="off" style="width:100%;background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:.75rem;font-size:16px;color:var(--text);font-family:var(--ff-body);box-sizing:border-box;margin-bottom:.6rem">
+      ${errorMsg ? `<p style="color:#E05050;font-size:14px;margin:0 0 .6rem">${errorMsg}</p>` : ''}
+      <button id="tp-codigo-btn" style="width:100%;background:var(--navy);border:none;border-radius:var(--radius-sm);padding:.85rem 1rem;font-size:17px;color:#fff;cursor:pointer;font-family:var(--ff-body)">🔐 Continuar</button>
+    </div>
+    <button onclick="renderTutorMenu(getCurrentTutorObj())" style="margin-top:.5rem;width:100%;background:var(--card);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:.75rem;font-size:16px;color:var(--text2);cursor:pointer;font-family:var(--ff-body)">← Voltar</button>`;
+
+  const input = document.getElementById('tp-codigo-input');
+  const enviar = () => {
+    const codigo = input.value.trim();
+    if (!codigo) return;
+    localStorage.setItem('amjCodigoTutor', codigo);
+    loadTutorList(tutorName);
+  };
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') enviar(); });
+  document.getElementById('tp-codigo-btn').addEventListener('click', enviar);
+}
+
 async function loadTutorList(tutorName) {
+  const codigo = localStorage.getItem('amjCodigoTutor');
+  if (!codigo) { renderTutorCodigo(tutorName); return; }
+
   const body = document.getElementById('tutorpanel-body');
   body.innerHTML = `
     <div class="content-card">
@@ -2400,9 +2429,18 @@ async function loadTutorList(tutorName) {
     </div>`;
 
   try {
-    const res = await fetch(`${TUTOR_PANEL_URL}?tutor=${encodeURIComponent(tutorName)}`);
+    const res = await fetch(TUTOR_PANEL_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' }, // evita preflight CORS
+      body: JSON.stringify({ acao: 'listar', tutor: tutorName, codigo })
+    });
     const data = await res.json();
 
+    if (data.error === 'codigo') {
+      localStorage.removeItem('amjCodigoTutor');
+      renderTutorCodigo(tutorName, 'Código incorreto. Tente novamente.');
+      return;
+    }
     if (!data.ok) throw new Error(data.error || 'Erro ao carregar dados');
 
     // Armazena para acesso no detalhe
