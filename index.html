@@ -2441,6 +2441,15 @@ function renderTutorEstudo(idx, discipuloIdx) {
 }
 
 // Código de acesso dos capelães — conferido pela planilha, guardado neste aparelho
+// (se o navegador bloquear o armazenamento, vale só enquanto o app estiver aberto)
+let codigoTutor = '';
+function getCodigoTutor() {
+  try { return codigoTutor || localStorage.getItem('amjCodigoTutor') || ''; } catch { return codigoTutor; }
+}
+function setCodigoTutor(codigo) {
+  codigoTutor = codigo;
+  try { localStorage.setItem('amjCodigoTutor', codigo); } catch {}
+}
 function renderTutorCodigo(tutorName, errorMsg) {
   const body = document.getElementById('tutorpanel-body');
   body.innerHTML = `
@@ -2459,7 +2468,7 @@ function renderTutorCodigo(tutorName, errorMsg) {
   const enviar = () => {
     const codigo = input.value.trim();
     if (!codigo) return;
-    localStorage.setItem('amjCodigoTutor', codigo);
+    setCodigoTutor(codigo);
     loadTutorList(tutorName);
   };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') enviar(); });
@@ -2467,7 +2476,7 @@ function renderTutorCodigo(tutorName, errorMsg) {
 }
 
 async function loadTutorList(tutorName) {
-  const codigo = localStorage.getItem('amjCodigoTutor');
+  const codigo = getCodigoTutor();
   if (!codigo) { renderTutorCodigo(tutorName); return; }
 
   const body = document.getElementById('tutorpanel-body');
@@ -2486,7 +2495,7 @@ async function loadTutorList(tutorName) {
     const data = await res.json();
 
     if (data.error === 'codigo') {
-      localStorage.removeItem('amjCodigoTutor');
+      setCodigoTutor('');
       renderTutorCodigo(tutorName, 'Código incorreto. Tente novamente.');
       return;
     }
