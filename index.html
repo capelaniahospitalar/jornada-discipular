@@ -2733,10 +2733,10 @@ function renderDiscipuloDetalhe(idx) {
     obstHtml = `<span style="font-size:14px;color:var(--text3)">Nenhum ainda.</span>`;
   }
 
-  // Botão WhatsApp se tiver
-  const tutorObj = getCurrentTutorObj();
-  const waBtn = tutorObj && tutorObj.wa
-    ? `<a href="https://wa.me/${tutorObj.wa}?text=${encodeURIComponent('Olá! Estou acompanhando seu progresso na Jornada Discipular e quero parabenizá-lo(a)! ' + d.nome + ', você já concluiu ' + estudos + ' de 17 estudos. Continue firme!')}" target="_blank" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:#25D366;border:none;border-radius:var(--radius-sm);padding:.75rem 1rem;font-size:16px;color:#fff;cursor:pointer;font-family:var(--ff-body);text-decoration:none;margin-top:.5rem">💬 Enviar mensagem de encorajamento</a>`
+  // Botão WhatsApp, se o discípulo informou o número
+  const wa = String(d.whatsapp || '').replace(/[^0-9]/g, '');
+  const waBtn = wa
+    ? `<a href="https://wa.me/55${wa}?text=${encodeURIComponent('Olá! Estou acompanhando seu progresso na Jornada Discipular e quero parabenizá-lo(a)! ' + d.nome + ', você já concluiu ' + estudos + ' de 17 estudos. Continue firme!')}" target="_blank" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:#25D366;border:none;border-radius:var(--radius-sm);padding:.75rem 1rem;font-size:16px;color:#fff;cursor:pointer;font-family:var(--ff-body);text-decoration:none;margin-top:.5rem">💬 Enviar mensagem de encorajamento</a>`
     : '';
 
   body.innerHTML = `
@@ -2754,6 +2754,7 @@ function renderDiscipuloDetalhe(idx) {
       <div class="panel-stat"><span>🔥 Sequência atual</span><strong>${streak} dias</strong></div>
       <div class="panel-stat"><span>📔 Registros no diário</span><strong>${totalDiario}</strong></div>
       <div class="panel-stat"><span>🕐 Última atividade</span><strong>${ultima}</strong></div>
+      <div class="panel-stat"><span>📱 WhatsApp</span><strong>${wa || '—'}</strong></div>
       <div style="margin-top:.6rem;height:8px;background:var(--border);border-radius:4px;overflow:hidden">
         <div style="height:100%;width:${pct}%;background:${pct>=100?'#27AE60':pct>=50?'#2E86C1':'#D4A017'};border-radius:4px"></div>
       </div>
